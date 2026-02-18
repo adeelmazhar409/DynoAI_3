@@ -159,8 +159,15 @@ try {
 } finally {
     Write-Host "`n[*] Shutting down services..." -ForegroundColor Yellow
     Get-Job | Stop-Job -PassThru | Remove-Job
-    Get-Process -Name python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Get-Process -Name node -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+    # Only kill processes on the ports we own, not ALL python/node processes
+    foreach ($port in @(5001, 5000, 5003)) {
+        $pids = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique
+        foreach ($pid in $pids) {
+            Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+        }
+    }
     Write-Host "[+] Done." -ForegroundColor Green
 }
 

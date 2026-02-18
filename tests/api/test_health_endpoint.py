@@ -109,3 +109,67 @@ class TestReadinessProbe:
         data = response.get_json()
         assert "status" in data
         assert data["status"] in ("ready", "not_ready")
+
+    @staticmethod
+    def test_readiness_includes_timestamp(client):
+        """Readiness probe includes timestamp."""
+        response = client.get("/api/health/ready")
+        data = response.get_json()
+        assert "timestamp" in data
+        assert data["timestamp"].endswith("Z")
+
+
+class TestDiagnosticsEndpoint:
+    """Tests for /api/health/diagnostics endpoint."""
+
+    @staticmethod
+    def test_diagnostics_returns_200(client):
+        """Diagnostics endpoint returns 200."""
+        response = client.get("/api/health/diagnostics")
+        assert response.status_code == 200
+
+    @staticmethod
+    def test_diagnostics_returns_json(client):
+        """Diagnostics endpoint returns JSON."""
+        response = client.get("/api/health/diagnostics")
+        assert response.content_type == "application/json"
+
+    @staticmethod
+    def test_diagnostics_includes_required_fields(client):
+        """Diagnostics response contains all expected top-level fields."""
+        response = client.get("/api/health/diagnostics")
+        data = response.get_json()
+        assert data["status"] == "ok"
+        assert "version" in data
+        assert "timestamp" in data
+        assert "uptime_seconds" in data
+        assert isinstance(data["uptime_seconds"], (int, float))
+        assert data["uptime_seconds"] >= 0
+
+    @staticmethod
+    def test_diagnostics_includes_database_status(client):
+        """Diagnostics reports database connectivity."""
+        response = client.get("/api/health/diagnostics")
+        data = response.get_json()
+        assert data["database_status"] in ("connected", "disconnected", "unavailable")
+
+    @staticmethod
+    def test_diagnostics_includes_health_status(client):
+        """Diagnostics embeds the overall health status."""
+        response = client.get("/api/health/diagnostics")
+        data = response.get_json()
+        assert data["health_status"] in ("healthy", "degraded", "unhealthy")
+
+    @staticmethod
+    def test_diagnostics_includes_components(client):
+        """Diagnostics embeds component health map."""
+        response = client.get("/api/health/diagnostics")
+        data = response.get_json()
+        assert "components" in data
+        assert "health" in data["components"]
+
+    @staticmethod
+    def test_diagnostics_rejects_post(client):
+        """Diagnostics endpoint rejects POST requests."""
+        response = client.post("/api/health/diagnostics")
+        assert response.status_code == 405

@@ -7,7 +7,7 @@ Provides detailed health status for monitoring and orchestration.
 import logging
 import shutil
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -42,7 +42,7 @@ class SystemHealth:
 
 
 # Track startup time
-_startup_time = datetime.utcnow()
+_startup_time = datetime.now(timezone.utc)
 
 
 def check_disk_space(path: Path, min_free_gb: float = 1.0) -> ComponentHealth:
@@ -113,9 +113,9 @@ def check_jetstream_connectivity() -> ComponentHealth:
     try:
         import requests
 
-        start = datetime.utcnow()
+        start = datetime.now(timezone.utc)
         response = requests.get(f"{config.jetstream.api_url}/health", timeout=5)
-        latency = (datetime.utcnow() - start).total_seconds() * 1000
+        latency = (datetime.now(timezone.utc) - start).total_seconds() * 1000
 
         if response.ok:
             return ComponentHealth(
@@ -158,11 +158,11 @@ def get_system_health() -> SystemHealth:
     else:
         overall = "healthy"
 
-    uptime = (datetime.utcnow() - _startup_time).total_seconds()
+    uptime = (datetime.now(timezone.utc) - _startup_time).total_seconds()
 
     return SystemHealth(
         status=overall,
-        timestamp=datetime.utcnow().isoformat() + "Z",
+        timestamp=datetime.now(timezone.utc).isoformat() + "Z",
         version=config.version,
         uptime_seconds=uptime,
         components=[asdict(c) for c in components],
@@ -230,7 +230,7 @@ def liveness() -> Response:
               format: date-time
     """
     return (
-        jsonify({"status": "alive", "timestamp": datetime.utcnow().isoformat() + "Z"}),
+        jsonify({"status": "alive", "timestamp": datetime.now(timezone.utc).isoformat() + "Z"}),
         200,
     )
 
@@ -272,12 +272,12 @@ def system_diagnostics() -> Response:
               type: string
     """
     config = get_config()
-    uptime = (datetime.utcnow() - _startup_time).total_seconds()
+    uptime = (datetime.now(timezone.utc) - _startup_time).total_seconds()
 
     diagnostics = {
         "status": "ok",
         "version": config.version,
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         "uptime_seconds": round(uptime, 1),
         "active_jobs": 0,
         "virtual_tune_sessions": 0,
@@ -406,13 +406,13 @@ def readiness() -> Response:
                 {
                     "status": "not_ready",
                     "reason": "Critical components unhealthy",
-                    "timestamp": datetime.utcnow().isoformat() + "Z",
+                    "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
                 }
             ),
             503,
         )
 
     return (
-        jsonify({"status": "ready", "timestamp": datetime.utcnow().isoformat() + "Z"}),
+        jsonify({"status": "ready", "timestamp": datetime.now(timezone.utc).isoformat() + "Z"}),
         200,
     )

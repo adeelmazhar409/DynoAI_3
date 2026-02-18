@@ -57,6 +57,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy application code
 COPY --chown=dynoai:dynoai api/ ./api/
 COPY --chown=dynoai:dynoai dynoai/ ./dynoai/
+COPY --chown=dynoai:dynoai dynoai_v3/ ./dynoai_v3/
 
 # Copy toolkit files from tools/ directory
 COPY --chown=dynoai:dynoai tools/ai_tuner_toolkit_dyno_v1_2.py .
